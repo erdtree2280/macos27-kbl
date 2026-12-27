@@ -175,7 +175,7 @@ def main():
     # 3. Kernel > Quirks: ensure DisableLinkeditJettison=True (needed for Lilu plugins)
     cfg["Kernel"]["Quirks"]["DisableLinkeditJettison"] = True
 
-    # 4. UEFI > Drivers & APFS: include apfs_aligned.efi and match HAO's APFS flags (-1/-1, verbose)
+    # 4. UEFI > Drivers & APFS: include apfs_aligned.efi and match HAO's APFS MinDate/MinVersion (-1/-1)
     hao_apfs_drv = next(
         (d for d in hcfg.get("UEFI", {}).get("Drivers", []) if d.get("Path") == "apfs_aligned.efi"),
         None,
@@ -184,19 +184,23 @@ def main():
         cfg["UEFI"]["Drivers"].append(copy.deepcopy(hao_apfs_drv))
     cfg["UEFI"]["APFS"]["MinDate"] = -1
     cfg["UEFI"]["APFS"]["MinVersion"] = -1
-    cfg["UEFI"]["APFS"]["HideVerbose"] = False
+    cfg["UEFI"]["APFS"]["HideVerbose"] = True
 
     # 5. Misc > Security & Boot & Debug
+    # NOTE: Keep Target=0 and SysReport=False on USB FAT32! Flushing 900+ DEBUG lines to a USB flash
+    # drive takes ~25ms/line (~23 seconds of blank screen after "Setup ASCII Output - Success").
     cfg["Misc"]["Security"]["SecureBootModel"] = "Disabled"
     cfg["Misc"]["Security"]["DmgLoading"] = "Any"
     cfg["Misc"]["Security"]["ScanPolicy"] = 0
     cfg["Misc"]["Boot"]["ShowPicker"] = True
-    cfg["Misc"]["Boot"]["Timeout"] = 10
+    cfg["Misc"]["Boot"]["HideAuxiliary"] = True
+    cfg["Misc"]["Boot"]["Timeout"] = 15
+    cfg["Misc"]["Debug"]["SysReport"] = False
+    cfg["Misc"]["Debug"]["Target"] = 0
     if args.oc_debug:
         cfg["Misc"]["Debug"]["AppleDebug"] = True
         cfg["Misc"]["Debug"]["ApplePanic"] = True
         cfg["Misc"]["Debug"]["DisableWatchDog"] = True
-        cfg["Misc"]["Debug"]["Target"] = 67  # screen + serial + file on USB EFI
 
     # 6. NVRAM: adopt HAO csr-active-config & clean Phase 1 boot-args; remove prev-lang:kbd from Add
     nv_add = cfg.setdefault("NVRAM", {}).setdefault("Add", {}).setdefault(APPLE_GUID, {})
