@@ -1,0 +1,24 @@
+# Large build artifacts, Apple downloads, images, and scratch
+work/
+store/
+cache/
+downloads/
+vm/
+build/
+tmp/
+*.img
+*.dmg
+*.ipsw
+*.pkg
+*.tar
+*.tar.gz
+*.tar.xz
+*.zip
+*.kc
+*.log
+.DS_Store
+
+# Never commit private SMBIOS / serials / live EFI dumps
+efi/private/
+efi/backups/
+*.plist.bak*
