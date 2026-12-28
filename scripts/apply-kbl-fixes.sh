@@ -26,7 +26,9 @@ SYS=""
 DATA=""
 ICON_AGENT=""
 KBL_DRIVERS=""
-BACKUP_DIR="/Users/doom/repos/macos27-kbl/work/backups/kbl-orig"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+BACKUP_DIR="$REPO_ROOT/work/backups/kbl-orig"
 
 while [ $# -gt 0 ]; do
   case "$1" in

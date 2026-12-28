@@ -22,3 +22,7 @@ tmp/
 efi/private/
 efi/backups/
 *.plist.bak*
+
+# Python bytecode
+__pycache__/
+*.pyc

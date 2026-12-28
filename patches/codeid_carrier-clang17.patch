@@ -1,0 +1,28 @@
+From: macos27-kbl (Xcode 26.3 / Apple clang 17.0.0 fix)
+Subject: [PATCH] codeid_carrier.py: handle non-extern X86_64_RELOC_UNSIGNED after X86_64_RELOC_SUBTRACTOR
+
+When building codeid-carrier with Xcode 26.3 (Apple clang 17.0.0), clang emits an
+X86_64_RELOC_SUBTRACTOR paired with a non-extern X86_64_RELOC_UNSIGNED whose
+in-place field holds the target object address T directly inside section
+(symbolnum2 - 1), rather than (T - S). Computing sub_original + field overflows
+the object layout ("idlist.o: no section holds 0x1c68").
+
+Match Apple ld64 semantics: when field falls within sec2's object address range,
+use field directly as target_orig; otherwise preserve the legacy sub_original + field
+fallback.
+
+--- a/patches/golden-gate-userspace/src/codeid_carrier.py
++++ b/patches/golden-gate-userspace/src/codeid_carrier.py
+@@ -531,8 +531,10 @@
+                     extern2, symbolnum2 = info2 >> 27 & 1, info2 & 0xffffff
+                     if extern2:                          # the field is the addend: T + A - S
+                         result = address_of(obj_index, local_original(symbolnum2, 1)) + field - sub_address
+-                    else:                                # the field is the difference itself
+-                        result = address_of(obj_index, sub_original + field) - sub_address
++                    else:                                # non-extern UNSIGNED: symbolnum2 is 1-based section, field is T's object address
++                        sec2 = obj.sections[symbolnum2 - 1]
++                        target_orig = field if sec2['address'] <= field < sec2['address'] + max(sec2['size'], 1) else sub_original + field
++                        result = address_of(obj_index, target_orig) - sub_address
+                     patches.append((where, result))
+                     k += 1
+                 else:
