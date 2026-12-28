@@ -1,0 +1,11 @@
+--- !tapi-tbd
+# Link-time stand-in for Tahoe 25G342's extracted IO80211.framework under its renamed install name.
+# IO80211 (compat wrapper) re-exports IO80211Tahoe.dylib via LC_REEXPORT_DYLIB so all 25G342 IO80211
+# functions resolve directly while matching the Tahoe 25G342 IO80211Family.kext 0x8e0 ioctl struct ABI.
+tbd-version:     4
+targets:         [ x86_64-macos ]
+install-name:    '/System/Library/PrivateFrameworks/IO80211.framework/Versions/A/IO80211Tahoe.dylib'
+exports:
+  - targets:     [ x86_64-macos ]
+    symbols:     [ _IO80211TahoeLinkStandIn ]
+...
