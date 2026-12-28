@@ -1,0 +1,91 @@
+diff --git a/include/hao/runtime.h b/include/hao/runtime.h
+index cd1bf61..1e6b4f2 100644
+--- a/include/hao/runtime.h
++++ b/include/hao/runtime.h
+@@ -764,6 +764,7 @@ uint64_t hao_swift_float16_description(const char *name, void *constructor);
+ void *hao_swift_float16_array(void);
+ void hao_swift_note_dispatch_thunk(const char *gname, uint64_t native);
+ int hao_swift_callee_stack_slots(uint64_t native);   /* SysV stack arguments past x6, x7 its code reads; -1 not shown */
++int hao_swift_site_stack_words(const hao_cpu *c);    /* highest 8-byte stack slot count written at [sp, #imm] by call site */
+ /* interpose.c: a page the guest mapped or made executable itself (POSIX
+  * or Mach VM calls): arm64 code generated at run time, which hao does not run */
+ bool hao_guest_exec_mapped(uint64_t a);
+diff --git a/src/runtime.c b/src/runtime.c
+index 01bb5a5..5be9e10 100644
+--- a/src/runtime.c
++++ b/src/runtime.c
+@@ -809,7 +810,7 @@ __attribute__((noinline)) static void swift_stack_args(hao_thread *t, uint64_t p
+         for (int k = 0; k < n; k++) if (w[k] != 8) off[k] = 1;   /* 1: not a word, skipped */
+     } else {
+         n = hao_swift_callee_stack_slots(pc);
+-        if (n > HAO_IF_MAX_PACK) n = HAO_IF_MAX_PACK;
++        if (n > HAO_SITEPACK_MAX) n = HAO_SITEPACK_MAX;
+         for (int k = 0; k < n; k++) off[k] = (uint16_t)(8 * k);
+     }
+     if (n > 0) hao_thunk_native_stack_swift(t, off, n, mask);
+@@ -863,7 +864,15 @@ static inline void native_call(hao_cpu *c, uint64_t pc, const hao_plan *p)
+     void *lent = p && (p->flags & HAO_PLAN_VIEWSELF) ? hao_swift_viewself_call(c, p->native) : NULL;
+     uint64_t self = c->x[20];
+     if (lent) c->x[20] = (uint64_t)(uintptr_t)lent;
+-    if (kind != HAO_KIND_SITEPACK || !native_call_stackpack(c, pc, p)) hao_native_invoke(pc, c, 16);
++    if (kind != HAO_KIND_SITEPACK || !native_call_stackpack(c, pc, p)) {
++        uint64_t nstack = 16;
++        if (kind == HAO_KIND_SITEPACK || (p && p->swiftfn)) {
++            int slots = hao_swift_callee_stack_slots(pc);
++            if (slots <= 0) slots = hao_swift_site_stack_words(c);
++            if (slots > 16) nstack = (uint64_t)(slots > HAO_SITEPACK_MAX ? HAO_SITEPACK_MAX : slots);
++        }
++        hao_native_invoke(pc, c, nstack);
++    }
+     if (lent) { c->x[20] = self; free(lent); }
+     if (mapped) hao_swiftcall_after(c, mapped, pc);
+     if (genres_on) hao_swift_genres_result(c, &genres);
+diff --git a/src/swiftcc.c b/src/swiftcc.c
+index c8dccdc..38e7427 100644
+--- a/src/swiftcc.c
++++ b/src/swiftcc.c
+@@ -3214,7 +3214,7 @@ static int sitepack_scan(uint64_t call, uint64_t native, uint16_t off[HAO_SITEPA
+         j++;
+     }
+ #undef REFUSE
+-    return packed ? n : 0;
++    return (packed || n > 16) ? n : 0;
+ }
+ 
+ /* How many SysV stack slots past x6 and x7 the native function NATIVE reads (its code shows them), or -1 */
+@@ -3225,6 +3225,35 @@ int hao_swift_callee_stack_slots(uint64_t native)
+     return u.nslots > 2 ? u.nslots - 2 : 0;
+ }
+ 
++/* Highest 8-byte stack slot count written at [sp, #imm] by the guest call site
++ * returning to c->x[30], when callee_stackuse cannot read the native callee. */
++int hao_swift_site_stack_words(const hao_cpu *c)
++{
++    uint64_t lr = c->x[30];
++    if (!lr || (lr & 3)) return 0;
++    uint64_t call = lr - 4;
++    hao_image *im = hao_image_for_code(call);
++    if (!im) return 0;
++    int64_t max_end = 0;
++    ins o;
++    for (int k = 1; k <= SITEPACK_WINDOW; k++) {
++        uint64_t a = call - 4 * (uint64_t)k;
++        if (hao_image_for_code(a) != im) break;
++        uint32_t i = *(const uint32_t *)hao_code_ptr_im(im, a);
++        decode(i, a, &o);
++        bool alloc = o.mem && !o.load && o.base == 31 && o.wb_reg == 31 && o.wb < 0 && !((i >> 26) & 1) &&
++                     !(o.rd & (bit(29) | bit(30))) && !hao_is_guest_function(a);
++        if (o.flow != F_NEXT || o.dst == 31 || (o.wb_reg == 31 && !alloc)) break;
++        if (o.mem && !o.load && o.base == 31) {
++            int64_t at = o.imm - (alloc ? o.wb : 0);
++            int64_t end = at + o.bytes;
++            if (at >= 0 && end <= 8 * HAO_SITEPACK_MAX && end > max_end) max_end = end;
++        }
++        if (alloc || hao_is_guest_function(a)) break;
++    }
++    return (int)((max_end + 7) / 8);
++}
++
+ int hao_swift_sitepack(const hao_cpu *c, uint64_t native, uint16_t *off, uint8_t *width)
+ {
+     uint64_t lr = c->x[30], key[2] = {lr, native};
