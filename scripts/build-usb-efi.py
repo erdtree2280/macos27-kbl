@@ -92,6 +92,7 @@ def main():
     ap.add_argument("--ocvalidate", help="Optional path to ocvalidate binary")
     ap.add_argument("--out", required=True, help="Output staging EFI directory (e.g. work/efi-macos27-usb/EFI)")
     ap.add_argument("--phase2", action="store_true", help="Enable Phase 2 Audio (AppleALC + SimpleHDA)")
+    ap.add_argument("--wifi-kext", help="Optional Darwin-27 ForbiddenItlwm.kext path to enable Wi-Fi")
     args = ap.parse_args()
 
     laptop = Path(args.laptop_efi).resolve()
@@ -177,6 +178,22 @@ def main():
                 k["Enabled"] = True
                 k["MinKernel"] = "27.0.0"
                 k["MaxKernel"] = "27.99.99"
+
+    if args.wifi_kext:
+        wifi_src = Path(args.wifi_kext).resolve()
+        if not (wifi_src / "Contents/Info.plist").is_file():
+            sys.exit(f"ERROR: invalid --wifi-kext bundle at {wifi_src}")
+        with open(wifi_src / "Contents/Info.plist", "rb") as f:
+            winfo = plistlib.load(f)
+        wexe = winfo.get("CFBundleExecutable", "ForbiddenItlwm")
+        copy_clean(wifi_src, out / "OC/Kexts/ForbiddenItlwm-Tahoe.kext")
+        w_ent = find_kext_entry(add, "ForbiddenItlwm-Tahoe.kext")
+        if w_ent is None:
+            sys.exit("ERROR: ForbiddenItlwm-Tahoe.kext entry missing from laptop config.plist")
+        w_ent["Enabled"] = True
+        w_ent["ExecutablePath"] = f"Contents/MacOS/{wexe}"
+        w_ent["MinKernel"] = "27.0.0"
+        w_ent["MaxKernel"] = "27.99.99"
 
     cfg["Kernel"]["Add"] = add
 

@@ -1,0 +1,13 @@
+--- /Users/doom/repos/ForbiddenItlwm-3168/ForbiddenItlwm/AirportItlwmV2.cpp	2026-11-28 14:37:39
++++ /Users/doom/repos/macos27-kbl/work/build/ForbiddenItlwm-GG27/src/ForbiddenItlwm/AirportItlwmV2.cpp	2026-12-28 18:59:19
+@@ -1592,8 +1592,8 @@
+         return false;
+     }
+ #elif __IO80211_TARGET == __MAC_26_0
+-    if (version_major != 25) {
+-        IOLog("ForbiddenItlwm: this kext is for macOS Tahoe; not starting on Darwin %d.%d\n", version_major, version_minor);
++    if (version_major != 25 && version_major != 27) {
++        IOLog("ForbiddenItlwm: this kext is for macOS Tahoe/GoldenGate; not starting on Darwin %d.%d\n", version_major, version_minor);
+         return false;
+     }
+ #elif __IO80211_TARGET == __MAC_14_4
