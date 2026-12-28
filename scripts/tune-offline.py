@@ -147,7 +147,12 @@ def main():
     ap.add_argument("action", choices=("tune", "undo", "enable-bt"))
     ap.add_argument("--data", default="/Volumes/macOS - Data")
     ap.add_argument("--sys", default="/Volumes/macOS")
-    ap.add_argument("--keep-bt", action="store_true", help="Do not disable bluetoothd/BlueTool during tune")
+    # WARNING: Never disable bluetoothd/audioaccessoryd by default on macOS 27!
+    # When com.apple.bluetoothd is disabled, coreaudiod (com.apple.BTAudioHALPlugin.xpc)
+    # and ContextStoreAgent (com.apple.server.bluetooth.general.xpc) spin in a zero-backoff
+    # XPC lookup loop (~3,600 lookups/sec = 433k launchd log lines per 2 min), pinning
+    # launchd (39% CPU) + logd (17% CPU) + coreaudiod (7% CPU) = 63% total idle CPU!
+    ap.add_argument("--disable-bt", action="store_true", help="NOT recommended: also disable bluetoothd/BlueTool/audioaccessoryd")
     args = ap.parse_args()
 
     data = Path(args.data)
@@ -169,7 +174,7 @@ def main():
         return
 
     extra = discover_sys_labels(sysroot)
-    labels = list(dict.fromkeys(list(PROJECT_OFF) + TUNE_OFF + extra + ([] if args.keep_bt else BT_OFF)))
+    labels = list(dict.fromkeys(list(PROJECT_OFF) + TUNE_OFF + extra + (BT_OFF if args.disable_bt else [])))
     disable = args.action == "tune"
 
     print(f"Discovered {len(extra)} labels from {sysroot}: {', '.join(extra) or '(none)'}")
