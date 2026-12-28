@@ -93,6 +93,7 @@ def main():
     ap.add_argument("--out", required=True, help="Output staging EFI directory (e.g. work/efi-macos27-usb/EFI)")
     ap.add_argument("--phase2", action="store_true", help="Enable Phase 2 Audio (AppleALC + SimpleHDA)")
     ap.add_argument("--wifi-kext", help="Optional Darwin-27 ForbiddenItlwm.kext path to enable Wi-Fi")
+    ap.add_argument("--bt", action="store_true", help="Enable Phase 2D Bluetooth (IntelBluetoothFirmware + BlueToolFixup)")
     args = ap.parse_args()
 
     laptop = Path(args.laptop_efi).resolve()
@@ -195,6 +196,14 @@ def main():
         w_ent["MinKernel"] = "27.0.0"
         w_ent["MaxKernel"] = "27.99.99"
 
+    if args.bt:
+        for bt_kext in ("IntelBluetoothFirmware.kext", "BlueToolFixup.kext"):
+            bt_ent = find_kext_entry(add, bt_kext)
+            if bt_ent is None:
+                sys.exit(f"ERROR: {bt_kext} entry missing from laptop config.plist")
+            bt_ent["Enabled"] = True
+            bt_ent["MaxKernel"] = ""
+
     cfg["Kernel"]["Add"] = add
 
     # 3. Kernel > Quirks: ensure DisableLinkeditJettison=True (needed for Lilu plugins)
@@ -245,8 +254,11 @@ def main():
         if key not in nv_del:
             nv_del.append(key)
 
-    # Drop disabled Bluetooth NVRAM properties in Phase 1 to keep boot clean
-    if not args.phase2:
+    # Bluetooth NVRAM keys: set cleanly when --bt is enabled; drop in Phase 1
+    if args.bt:
+        nv_add["bluetoothExternalDongleFailed"] = b"\x00"
+        nv_add["bluetoothInternalControllerInfo"] = b"\x00" * 14
+    elif not args.phase2:
         nv_add.pop("bluetoothExternalDongleFailed", None)
         nv_add.pop("bluetoothInternalControllerInfo", None)
 

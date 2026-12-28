@@ -1,5 +1,7 @@
---- /Users/doom/repos/ForbiddenItlwm-3168/ForbiddenItlwm/AirportItlwmV2.cpp	2026-11-28 14:37:39
-+++ /Users/doom/repos/macos27-kbl/work/build/ForbiddenItlwm-GG27/src/ForbiddenItlwm/AirportItlwmV2.cpp	2026-12-28 18:59:19
+diff --git a/ForbiddenItlwm/AirportItlwmV2.cpp b/ForbiddenItlwm/AirportItlwmV2.cpp
+index 1111111..2222222 100644
+--- a/ForbiddenItlwm/AirportItlwmV2.cpp
++++ b/ForbiddenItlwm/AirportItlwmV2.cpp
 @@ -1592,8 +1592,8 @@
          return false;
      }
@@ -11,3 +13,15 @@
          return false;
      }
  #elif __IO80211_TARGET == __MAC_14_4
+diff --git a/include/AWDLBuildGuard.hpp b/include/AWDLBuildGuard.hpp
+index 3333333..4444444 100644
+--- a/include/AWDLBuildGuard.hpp
++++ b/include/AWDLBuildGuard.hpp
+@@ -42,6 +42,7 @@
+     {"25G241", "xnu-12377.161.15.700.19~2/RELEASE_X86_64"},   // macOS 26.7.1
+     {"25G332", "xnu-12377.161.15.701.48~2/RELEASE_X86_64"},   // macOS 26.7.2
+     {"25G342", "xnu-12377.161.15.701.48~2/RELEASE_X86_64"},   // macOS 26.7.3
++    {"26B131", "xnu-13432.41.4~25/RELEASE_X86_64"},           // macOS 27.2.1 (with Tahoe 25G342 IO80211/IOSkywalk)
+ };
+ #endif
+ 
