@@ -33,6 +33,14 @@ PHASE1_DISABLE_KEXTS = {
     "BlueToolFixup.kext",
     "BTLEAdvFixup.kext",
     "BTLEAdvFixup-Sequoia.kext",
+    # Proven macOS 27 WindowServer self-deadlock (ws-sample.txt):
+    # VoodooInput emulates Magic Trackpad 2 -> HSTouchHIDService -> TrackpadActuatorStage
+    # -> MTActuatorGetSystemActuationsEnabled -> io_hideventsystem_open back into WindowServer
+    # before WindowServer's own IOHIDEventSystemOpen has returned.
+    # Also disable VoodooPS2Trackpad so ApplePS2Mouse (VoodooPS2Mouse.kext) claims the Elantech
+    # touchpad in basic PS/2 relative mouse mode (ApplePS2Elan only reports via VoodooInput).
+    "VoodooPS2Controller.kext/Contents/PlugIns/VoodooInput.kext",
+    "VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Trackpad.kext",
 }
 
 HAO_REQUIRED_KEXTS = (
