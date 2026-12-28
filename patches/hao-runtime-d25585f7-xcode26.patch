@@ -1,0 +1,54 @@
+diff --git a/src/libval.c b/src/libval.c
+index b47f4f6..037ddef 100644
+--- a/src/libval.c
++++ b/src/libval.c
+@@ -80,6 +80,9 @@
+ #include <crt_externs.h>
+ #include <mach-o/getsect.h>
+ #include <mach-o/loader.h>
++#ifndef LC_LAZY_LOAD_DYLIB_INFO
++#define LC_LAZY_LOAD_DYLIB_INFO 0x3a
++#endif
+ #include <mach-o/nlist.h>
+ 
+ int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
+diff --git a/src/macho.c b/src/macho.c
+index f2b89bc..2182f08 100644
+--- a/src/macho.c
++++ b/src/macho.c
+@@ -17,6 +17,9 @@
+ #include <mach-o/fat.h>
+ #include <mach-o/fixup-chains.h>
+ #include <mach-o/loader.h>
++#ifndef LC_LAZY_LOAD_DYLIB_INFO
++#define LC_LAZY_LOAD_DYLIB_INFO 0x3a
++#endif
+ #include <mach-o/nlist.h>
+ #include <stdio.h>
+ #include <pthread.h>
+diff --git a/src/runtime.c b/src/runtime.c
+index 01bb5a5..556f47d 100644
+--- a/src/runtime.c
++++ b/src/runtime.c
+@@ -15,6 +15,7 @@
+ #include "spawn_pref.h"
+ #include <mach-o/getsect.h>
+ #include <mach-o/dyld.h>
++extern const struct mach_header *_dyld_get_dlopen_image_header(void *handle);
+ #include <mach-o/nlist.h>
+ #include "hao/a64_regs.h"
+ #include "hao/native_callback.h"
+diff --git a/src/spawn_pref.c b/src/spawn_pref.c
+index 24c5276..19649a8 100644
+--- a/src/spawn_pref.c
++++ b/src/spawn_pref.c
+@@ -74,6 +74,9 @@ bool hao_spawn_host_attr(const void *original, const posix_spawnattr_t *guest, p
+ #include <sys/stat.h>
+ #include <unistd.h>
+ 
++#ifndef O_CLOFORK
++#define O_CLOFORK 0
++#endif
+ #define GENERATIONS "/private/var/db/hao-spawn-generations/"
+ #define SAFE_OPEN (O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_CLOFORK | O_NONBLOCK)
+ 
