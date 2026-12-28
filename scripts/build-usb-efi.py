@@ -94,6 +94,7 @@ def main():
     ap.add_argument("--phase2", action="store_true", help="Enable Phase 2 Audio (AppleALC + SimpleHDA)")
     ap.add_argument("--wifi-kext", help="Optional Darwin-27 ForbiddenItlwm.kext path to enable Wi-Fi")
     ap.add_argument("--bt", action="store_true", help="Enable Phase 2D Bluetooth (IntelBluetoothFirmware + BlueToolFixup)")
+    ap.add_argument("--awdl", action="store_true", help="Enable ForbiddenItlwm-3168 AWDL boot-args for AirDrop")
     args = ap.parse_args()
 
     laptop = Path(args.laptop_efi).resolve()
@@ -245,6 +246,20 @@ def main():
     boot_args = list(HAO_REQUIRED_BOOTARGS)
     if args.phase2:
         boot_args.append("shda-lang=en")
+    if args.bt:
+        boot_args.extend(["-btlfxallowanyaddr", "-btlfxboardid"])
+    if args.awdl:
+        boot_args.extend([
+            "-itlawdlcoexprobe",
+            "-itlawdlcoexrx",
+            "-itlawdliface",
+            "-itlawdlnativeup",
+            "-itlawdlcoextx",
+            "-itlawdlcoexdata",
+            "-itlawdlmitx",
+            "-itlawdlelicit",
+            "-itlawdlcaps",
+        ])
     nv_add["boot-args"] = " ".join(boot_args)
     nv_add.pop("prev-lang:kbd", None)
 
